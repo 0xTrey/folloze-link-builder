@@ -6,7 +6,7 @@ Generate personalized Folloze board URLs from a contact CSV and download the res
 
 - Next.js App Router
 - Tailwind CSS
-- Neon Postgres for 24 hour session storage
+- Neon Postgres for saved sessions with 24 hour download links
 
 ## Local Development
 
@@ -31,12 +31,14 @@ npm run dev
 ## Environment
 
 - `DATABASE_URL`: Postgres connection string for saved link batches
+- `CRON_SECRET`: authorizes the daily expired-session purge on Vercel
 
 ## Safety Notes
 
 - Saved session payloads are rate limited per IP on the session APIs.
 - Session create requests are validated server side for row count, payload size, URL shape, and expected CSV structure.
 - Session responses are marked `Cache-Control: no-store` because they can contain customer contact data.
+- Download links expire after 24 hours. The daily Vercel job deletes expired CSV rows from Neon. Apply `db/migrations/20261130_link_sessions_expiry_index.sql` and set `CRON_SECRET` before deploying this change. Verify one authorized cleanup run; the application does not control Neon backup retention.
 
 ## Checks
 

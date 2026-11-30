@@ -14,7 +14,7 @@
  *     config      JSONB        -- { boardUrl, utmSource, utmMedium, utmCampaign, utmContent }
  *   )
  *
- * Cleanup: expired rows are filtered on read. No active deletion in MVP.
+ * Expired rows are filtered on read and purged by the scheduled cleanup route.
  */
 
 import { neon } from "@neondatabase/serverless";
@@ -74,4 +74,17 @@ export async function getSession(id: string): Promise<SessionRecord | null> {
     csvData:    row.csv_data as string,
     config:     row.config as SessionConfig,
   };
+}
+
+export async function purgeExpiredSessions(): Promise<number> {
+  const sql = getDb();
+  const result = await sql`
+    WITH removed AS (
+      DELETE FROM link_sessions
+      WHERE expires_at <= NOW()
+      RETURNING 1
+    )
+    SELECT COUNT(*)::integer AS deleted_count FROM removed
+  `;
+  return Number(result[0]?.deleted_count ?? 0);
 }
